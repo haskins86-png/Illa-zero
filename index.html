@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Illa Zero</title>
+<meta name="claude:search" content="Joc de supervivència battle royale en 3D en tercera persona: salta d'un avió sobre una illa, busca armes i equipament, i sobreviu mentre la zona segura es tanca. Mode cooperatiu de 2 a 10 jugadors reals en equip contra bots fins a 50 o 100 participants, amb xat de veu. Gràfics amb ombres, herba animada, aigua reflectant i resplendor; funciona com a app instal·lable (PWA) amb teclat i ratolí, comandament o controls tàctils.">
+<meta name="theme-color" content="#11161a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tense, tactical, clean — survival on an island at midday.
+   IDEA: a field kit: stencilled crate lettering, signal orange tags, slate glass panels.
+   PICTURE: the live 3D island itself behind every screen.
+   COLOUR and TYPE: slate #11161a glass, sand #e9dfc7, signal orange #ff8a1f, squad cyan #42d9ff; Teko + Barlow.
+   LAYOUT: full-bleed canvas, HUD hugging the edges, menus as a left column over the flyover. */
+:root{--ink:#f3eee2;--sand:#e9dfc7;--hot:#ff8a1f;--cyan:#42d9ff;--red:#ff4d4d;--glass:rgba(14,19,23,.62);--line:rgba(243,238,226,.22)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#11161a;color:var(--ink);overflow:hidden;font:15px/1.45 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.ov{position:fixed;inset:0;z-index:30;display:flex;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#title{background:linear-gradient(90deg,rgba(10,14,17,.94) 0%,rgba(10,14,17,.78) 40%,rgba(10,14,17,0) 75%);align-items:center}
+.col{width:min(470px,100%);max-height:100%;overflow:auto;padding-right:6px}
+.logo{font:600 clamp(64px,11vw,110px)/.8 Teko,sans-serif;margin:0;letter-spacing:.01em;color:var(--sand)}
+.logo b{color:var(--hot);font-weight:600}
+.sub{margin:10px 0 18px;opacity:.85;max-width:44ch}
+.field{display:grid;gap:4px;margin:0 0 12px}
+.field span{font-size:13px;opacity:.75}
+input,select{min-height:44px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:16px}
+select option{background:#1b2227}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:6px;background:rgba(255,255,255,.1);font-weight:700;border:1px solid var(--line)}
+.btn.main{background:var(--hot);color:#1b1205;border-color:var(--hot);font:600 26px/1 Teko,sans-serif;padding:4px 26px 0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.row>.field{flex:1}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:8px 0 14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.code{font:600 44px/1 Teko,sans-serif;letter-spacing:.12em;color:var(--hot)}
+#plist{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}
+#plist li{display:flex;justify-content:space-between;gap:8px}
+.small{font-size:13px;opacity:.75}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;opacity:.85}
+.keys b{color:var(--sand);white-space:nowrap}
+details summary{cursor:pointer;opacity:.85;margin:6px 0}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+.tl{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left))}
+#compass{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,60vw);height:34px}
+#zoneInfo{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 40px);left:50%;transform:translateX(-50%);font-weight:700;font-size:14px;text-shadow:0 1px 3px #000;white-space:nowrap}
+#zoneInfo.out{color:var(--red)}
+#minimap{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:180px;height:180px;border-radius:8px;border:1px solid var(--line);background:#0c1114}
+#counts{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 188px);right:max(14px,env(safe-area-inset-right));display:flex;gap:6px}
+#counts span{background:var(--glass);padding:2px 10px;border-radius:4px;font:600 22px/1.25 Teko}
+#counts small{font:500 13px Barlow;opacity:.75;margin-right:4px}
+#feed{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px;max-width:44vw}
+#feed li{background:var(--glass);padding:3px 10px;border-radius:4px;transition:opacity .5s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed li.me{border-left:3px solid var(--hot)}
+#squad{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;width:170px}
+#squad li{background:var(--glass);border-radius:4px;padding:3px 8px;font-size:13px;position:relative;overflow:hidden}
+#squad li i{position:absolute;left:0;bottom:0;height:3px;background:var(--cyan)}
+#squad li.down i{background:var(--red)}
+#squad li.dead{opacity:.45;text-decoration:line-through}
+#squad li .spk{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:6px;vertical-align:middle}
+#squad li .spk.on{background:#5dff9b;box-shadow:0 0 8px #5dff9b}
+#cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#cross i{position:absolute;background:rgba(255,255,255,.92);box-shadow:0 0 2px #000}
+#cross .h{width:9px;height:2px;top:-1px}
+#cross .v{width:2px;height:9px;left:-1px}
+#cross .dot{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transition:opacity .15s}
+#hitm.on{opacity:1;transition:none}
+#hitm i{position:absolute;width:9px;height:2px;background:#fff;top:12px}
+#hitm.head i{background:var(--red)}
+#ind{position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px}
+#bottom{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;justify-items:center;gap:6px;width:min(560px,94vw)}
+#weapons{display:flex;gap:6px}
+#weapons div{background:var(--glass);border:1px solid var(--line);border-radius:6px;padding:2px 12px 1px;min-width:110px;text-align:center;font-size:12px;pointer-events:auto}
+#weapons div.cur{border-color:var(--hot);box-shadow:0 0 0 1px var(--hot) inset}
+#weapons b{display:block;font:600 20px/1.1 Teko;white-space:nowrap}
+#hpRow{display:flex;align-items:center;gap:8px;width:100%}
+#hpBar{position:relative;flex:1;height:12px;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+#hpLag{position:absolute;inset:0 auto 0 0;background:#c94b3b;width:100%}
+#hpFill{position:absolute;inset:0 auto 0 0;background:#f3eee2;width:100%}
+#hpBar.low #hpFill{background:var(--red)}
+.tag{background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:0 8px;font:600 18px/1.3 Teko;white-space:nowrap}
+.tag.off{opacity:.35}
+#ammo{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 4px #000}
+#ammo b{font:600 54px/0.9 Teko}
+#ammo span{font:600 26px Teko;opacity:.75}
+#ammo div{font-size:13px;opacity:.85}
+#heals{display:flex;gap:6px}
+#heals button{pointer-events:auto;min-height:36px;background:var(--glass);border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:13px}
+#prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font-weight:700;white-space:nowrap;pointer-events:auto}
+#prompt kbd{background:var(--hot);color:#1b1205;border-radius:4px;padding:0 7px;margin-right:8px;font:700 13px Barlow}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:600 clamp(34px,6vw,58px)/1 Teko;text-shadow:0 2px 10px rgba(0,0,0,.7);opacity:0;transition:opacity .3s}
+#msg.on{opacity:1}
+#msg small{display:block;font:700 16px Barlow;color:var(--sand);margin-top:4px}
+#prog{position:absolute;left:50%;top:56%;transform:translateX(-50%);width:220px;text-align:center;font-size:13px;font-weight:700}
+#prog div{height:6px;background:rgba(0,0,0,.5);border-radius:3px;margin-top:4px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--cyan)}
+#scope{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,#000 33.4vmin)}
+#scope:before,#scope:after{content:"";position:absolute;background:#000}
+#scope:before{left:50%;top:17vmin;bottom:17vmin;width:2px;margin-left:-1px}
+#scope:after{top:50%;left:calc(50% - 33vmin);right:calc(50% - 33vmin);height:2px;margin-top:-1px}
+#nums span{position:absolute;font:600 22px Teko;color:#fff;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);white-space:nowrap}
+#nums span.hd{color:#ffcf4a}
+#voiceBtn{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));pointer-events:auto;min-height:40px;padding:0 12px;border-radius:6px;background:var(--glass);border:1px solid var(--line);font-size:13px;font-weight:700}
+#voiceBtn.on{border-color:#5dff9b;color:#5dff9b}
+/* map */
+#map{background:rgba(6,9,11,.78);align-items:center;justify-content:center;z-index:25}
+#bigmap{width:min(92vh,92vw);height:min(92vh,92vw);border-radius:8px;border:1px solid var(--line)}
+/* pause & end */
+.box{margin:auto;width:min(440px,100%);background:rgba(14,19,23,.92);border:1px solid var(--line);border-radius:12px;padding:24px;text-align:center}
+.box h2{font:600 48px/1 Teko;margin:0 0 8px}
+.box .btns{justify-content:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stats div{background:rgba(255,255,255,.06);border-radius:6px;padding:8px}
+.stats b{display:block;font:600 32px/1 Teko}
+.stats span{font-size:12px;opacity:.75}
+/* touch */
+#touch{position:fixed;inset:0;z-index:12;pointer-events:none}
+#touch button{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(14,19,23,.45);font-weight:700;font-size:12px;touch-action:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#touch button.on{background:rgba(255,138,31,.55)}
+#joy{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(14,19,23,.25);pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.35)}
+#tFire{right:calc(max(18px,env(safe-area-inset-right)) + 10px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 110px);width:86px;height:86px}
+#tFire2{left:calc(max(18px,env(safe-area-inset-left)) + 10px);top:42%;width:64px;height:64px}
+#tAim{right:calc(max(18px,env(safe-area-inset-right)) + 112px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px);width:58px;height:58px}
+#tJump{right:calc(max(18px,env(safe-area-inset-right)) + 8px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 18px);width:64px;height:64px}
+#tCrouch{right:calc(max(18px,env(safe-area-inset-right)) + 84px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 18px);width:58px;height:58px}
+#tReload{right:calc(max(18px,env(safe-area-inset-right)) + 112px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px);width:52px;height:52px}
+#tUse{right:calc(max(18px,env(safe-area-inset-right)) + 190px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 120px);width:64px;height:64px}
+#tMap{right:calc(max(14px,env(safe-area-inset-right)) + 196px);top:max(12px,env(safe-area-inset-top));width:44px;height:44px;border-radius:8px!important}
+#tPause{right:calc(max(14px,env(safe-area-inset-right)) + 246px);top:max(12px,env(safe-area-inset-top));width:44px;height:44px;border-radius:8px!important}
+#tTalk{left:calc(max(14px,env(safe-area-inset-left)) + 0px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 52px);width:58px;height:58px}
+body.touch #ammo{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 200px)}
+body.touch #minimap{width:130px;height:130px}
+body.touch #counts{top:calc(max(12px,env(safe-area-inset-top)) + 138px)}
+body.touch #bottom{bottom:max(8px,env(safe-area-inset-bottom));width:min(420px,60vw)}
+body.touch #weapons div{min-width:76px}
+@media (max-width:640px){#title{background:linear-gradient(180deg,rgba(10,14,17,.94),rgba(10,14,17,.7));align-items:flex-start}.keys{display:none}#feed{max-width:60vw}}
+@media (prefers-reduced-motion:reduce){#msg,#feed li{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="title" class="ov">
+  <div class="col">
+    <h1 class="logo">Illa <b>Zero</b></h1>
+    <p class="sub">Salta de l'avió, arma't amb el que trobis i sobreviu mentre la zona es tanca. Juga en equip de 2 a 10 amics contra un exèrcit de bots.</p>
+    <div class="row">
+      <label class="field"><span>El teu nom</span><input id="name" maxlength="14" autocomplete="off"></label>
+      <label class="field" style="flex:0 0 130px"><span>Jugadors totals</span><select id="size"><option value="50">50</option><option value="100">100</option></select></label>
+    </div>
+    <div class="btns">
+      <button class="btn main" id="solo" disabled>Jugar sol</button>
+      <button class="btn" id="host" disabled>Crear sala</button>
+    </div>
+    <div class="row">
+      <label class="field"><span>Codi de sala d'un amic</span><input id="code" maxlength="5" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></label>
+      <div class="btns" style="margin:0 0 12px"><button class="btn" id="join" disabled>Unir-me</button></div>
+    </div>
+    <div class="card" id="lobby" hidden>
+      <div class="small" id="lobbyRole">Codi de la sala</div>
+      <div class="code" id="roomCode">-----</div>
+      <ul id="plist"></ul>
+      <div class="btns" style="margin:4px 0 0">
+        <button class="btn main" id="start" hidden>Començar partida</button>
+        <button class="btn" id="micLobby">Activar micròfon</button>
+        <button class="btn" id="leave">Sortir</button>
+      </div>
+      <div class="small" id="lobbyMsg"></div>
+    </div>
+    <div id="loadMsg" class="small">Generant l'illa…</div>
+    <details>
+      <summary>Gràfics, controls i opcions</summary>
+      <div class="row" style="margin-top:8px">
+        <label class="field"><span>Qualitat gràfica</span><select id="qual"><option value="ultra">Ultra</option><option value="alta">Alta</option><option value="mitjana">Mitjana</option><option value="baixa">Baixa</option></select></label>
+        <label class="field"><span>Sensibilitat</span><input id="sens" type="range" min="0.3" max="2.5" step="0.05" style="padding:0"></label>
+      </div>
+      <div class="keys">
+        <b>WASD · Shift</b><span>Moure's · córrer</span>
+        <b>Ratolí</b><span>Apuntar; clic esquerre dispara, dret apunta amb la mira</span>
+        <b>Espai · C</b><span>Saltar (i saltar de l'avió / obrir paracaigudes) · ajupir-se</span>
+        <b>E · R</b><span>Agafar o reanimar un company · recarregar</span>
+        <b>1 2 3 · X</b><span>Armes · guardar l'arma</span>
+        <b>4 · 5</b><span>Bena · farmaciola</span>
+        <b>T · M · V</b><span>Parlar (prem i parla) · mapa · canviar d'espatlla</span>
+      </div>
+    </details>
+    <div class="btns"><button class="btn" id="install" hidden>Instal·lar l'app</button></div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div class="tl"><ul id="feed"></ul><ul id="squad"></ul></div>
+  <canvas id="compass" width="840" height="68"></canvas>
+  <div id="zoneInfo"></div>
+  <canvas id="minimap" width="360" height="360"></canvas>
+  <div id="counts"><span><small>Vius</small><b id="alive">0</b></span><span><small>Baixes</small><b id="kills">0</b></span></div>
+  <canvas id="ind" width="520" height="520"></canvas>
+  <div id="cross"><i class="h" id="cl"></i><i class="h" id="cr"></i><i class="v" id="ct"></i><i class="v" id="cb"></i><i class="dot"></i></div>
+  <div id="hitm"><i style="left:0;transform:rotate(45deg)"></i><i style="right:0;transform:rotate(-45deg)"></i><i style="left:0;top:12px;transform:rotate(-45deg) translate(-8px,8px)"></i><i style="right:0;transform:rotate(45deg) translate(8px,8px)"></i></div>
+  <div id="scope" hidden></div>
+  <div id="nums"></div>
+  <div id="msg"></div>
+  <div id="prompt" hidden></div>
+  <div id="prog" hidden><span id="progTxt"></span><div><i id="progBar"></i></div></div>
+  <div id="ammo"><b id="mag">—</b> <span id="reserve"></span><div id="wname">Punys</div></div>
+  <div id="bottom">
+    <div id="weapons"><div data-s="0"><b>—</b>Buit</div><div data-s="1"><b>—</b>Buit</div><div data-s="2"><b>—</b>Buit</div></div>
+    <div id="hpRow"><span class="tag off" id="helm">Casc</span><div id="hpBar"><div id="hpLag"></div><div id="hpFill"></div></div><span class="tag off" id="vest">Armilla</span></div>
+    <div id="heals"><button id="hBand">Bena ×0</button><button id="hKit">Farmaciola ×0</button></div>
+  </div>
+  <button id="voiceBtn" hidden>Veu: T per parlar</button>
+</div>
+
+<div id="touch" hidden>
+  <div id="joy" hidden><i></i></div>
+  <button id="tFire">FOC</button><button id="tFire2">FOC</button>
+  <button id="tAim">MIRA</button><button id="tJump">SALT</button><button id="tCrouch">AJUP</button>
+  <button id="tReload">REC</button><button id="tUse" hidden>AGAFA</button>
+  <button id="tMap">MAPA</button><button id="tPause">II</button><button id="tTalk" hidden>VEU</button>
+</div>
+
+<div id="map" class="ov" hidden><canvas id="bigmap" width="1024" height="1024"></canvas></div>
+
+<div id="pause" class="ov" hidden>
+  <div class="box">
+    <h2>Pausa</h2>
+    <p class="small" id="pauseNote">La partida continua mentre és en pausa.</p>
+    <div class="btns"><button class="btn main" id="resume">Continuar</button></div>
+    <div class="btns"><button class="btn" id="pMic">Micròfon</button><button class="btn" id="pQuit">Abandonar</button></div>
+  </div>
+</div>
+
+<div id="end" class="ov" hidden>
+  <div class="box">
+    <h2 id="endTitle">Fi de la partida</h2>
+    <p id="endSub"></p>
+    <div class="stats"><div><b id="sPlace">#1</b><span>Posició</span></div><div><b id="sKills">0</b><span>Baixes</span></div><div><b id="sDmg">0</b><span>Dany</span></div></div>
+    <div class="btns"><button class="btn main" id="again">Tornar al menú</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
