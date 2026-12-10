@@ -1,5 +1,6 @@
-﻿// Illa Zero â€” service worker: cache-first so the game runs offline after the first visit.
-const CACHE = 'illa-zero-v1';
+﻿// Illa Zero - service worker: cache-first so the game runs offline after the first visit.
+// Bump CACHE whenever game files change, so installed copies pick up the new version.
+const CACHE = 'illa-zero-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './game.js'];
 
 self.addEventListener('install', e => {

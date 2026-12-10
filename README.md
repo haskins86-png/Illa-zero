@@ -5,8 +5,8 @@ Battle royale cooperatiu al navegador: el teu equip (2–10 jugadors reals) cont
 ## Publicar a GitHub Pages (sense instal·lar res)
 
 1. Entra a github.com i crea un repositori nou i **públic** (per exemple `illa-zero`).
-2. Al repositori, prem **Add file → Upload files** i arrossega-hi tots els fitxers d'aquesta carpeta:
-   `index.html`, `game.js`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`.
+2. Al repositori, prem **Add file → Upload files** i arrossega-hi el contingut d'aquesta carpeta:
+   `index.html`, `game.js`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png` **i la carpeta `assets`** sencera (models, textures i animacions).
    No cal pujar `serve.ps1` ni aquest README.
 3. Prem **Commit changes**.
 4. Ves a **Settings → Pages**. A *Source* tria **Deploy from a branch**, branca `main`, carpeta `/ (root)`, i desa.
@@ -24,6 +24,11 @@ L'amfitrió fa córrer els bots al seu navegador, així que convé que sigui qui
 
 - La connexió entre jugadors usa el servidor gratuït de PeerJS per trobar-se i després va directa (WebRTC). En algunes xarxes molt restrictives (empreses, alguns 4G) la connexió pot fallar.
 - El micròfon només funciona amb `https` (GitHub Pages ho és) o a `localhost`.
+
+## Crèdits dels recursos (tots CC0, domini públic)
+
+- Personatges, animacions, armes i natura: Quaternius (Universal Base Characters, Universal Animation Library, Ultimate Guns, Ultimate Nature).
+- Textures del terreny i dels edificis: ambientCG.
 
 ## Provar-ho a l'ordinador
 
